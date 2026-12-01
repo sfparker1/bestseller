@@ -8,7 +8,7 @@ if(s.state=='running'){setTimeout(tick,1500)}else{location.reload()}}
 </script>
 {% if j.state=='error' %}<p class="err">Failed: {{ j.msg }}</p><p><a href="/">Back</a></p>{% endif %}
 {% if j.state=='done' %}{% set r=j.report %}<script>document.getElementById('box').style.display='none'</script>
-<div class="card"><h1>{{ j.name }}</h1><p class="sub">Photos placed on: {{ r.sheets|join(', ') }}</p>
+<div class="card"><h1>{{ j.name }}</h1><p class="sub">Photos placed on: {{ r.sheets|join(', ') }}<br>Scents from Acumatica Fragrance: {{ r.scent_from_acumatica }} ({{ r.acumatica_status }})</p>
 <div class="row"><a class="btn" href="/job/{{ jid }}/xlsx">Download workbook</a><a class="btn fog" href="/job/{{ jid }}/report.csv">Download report (CSV)</a><a href="/">Run another</a></div></div>
 <div class="kpi-band">
 <div class="kpi moss"><div class="kpi-label">Photos placed</div><div class="kpi-num">{{ r.placed }}</div></div>

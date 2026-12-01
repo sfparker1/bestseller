@@ -107,12 +107,17 @@ def _anchor(ws_row0, col0, w_px, h_px):
     return a
 
 
-def process(src_xlsx, out_xlsx, source, cache_dir, scents_path=None, progress=None, workers=int(os.environ.get('CROP_WORKERS', '1')), save_new_scents=False):
+def process(src_xlsx, out_xlsx, source, cache_dir, scents_path=None, progress=None, workers=int(os.environ.get('CROP_WORKERS', '1')), save_new_scents=False, scent_feed=None):
     """Fill workbook. Returns report dict."""
     from PIL import Image
     progress = progress or (lambda *a, **k: None)
     scent_map = scents_mod.load_scents(scents_path) if scents_path else scents_mod.load_scents()
     wb = openpyxl.load_workbook(src_xlsx)
+    frag, acumatica_status = {}, 'not used'
+    if scent_feed is not None:
+        progress('Reading Fragrance from Acumatica Stock Items...', 0, 0)
+        frag = scent_feed.refresh() or {}
+        acumatica_status = scent_feed.status
     sheets = find_sheets(wb)
     if not sheets:
         raise ValueError('No tab with PHOTO / SCENT / VIN headers found in the first %d rows.' % HEADER_SCAN_ROWS)
@@ -143,7 +148,8 @@ def process(src_xlsx, out_xlsx, source, cache_dir, scents_path=None, progress=No
             crops[sku] = res
 
     report = {'sheets': [s[0].title.strip() for s in sheets], 'rows': len(rows), 'placed': 0,
-              'missing_photo': [], 'fallback_photo': [], 'scent_review': [], 'scent_blank': [], 'photo_failed': []}
+              'missing_photo': [], 'fallback_photo': [], 'scent_review': [], 'scent_blank': [], 'photo_failed': [],
+              'scent_from_acumatica': 0, 'scent_conflict': [], 'acumatica_status': acumatica_status}
     new_scents, seen_new = [], set()
 
     # clear old photos in column A of processed sheets (re-runs on an already-photo'd file)
@@ -159,7 +165,13 @@ def process(src_xlsx, out_xlsx, source, cache_dir, scents_path=None, progress=No
         sc = ws.cell(r, cols['SCENT'])
         existing = sc.value if sc.value is not None and str(sc.value).strip() else None
         if existing is None:
-            if sku in scent_map and scent_map[sku][0]:
+            if frag.get(sku):
+                scent, guess = frag[sku], False
+                report['scent_from_acumatica'] += 1
+                old = scent_map.get(sku, ('', False))[0]
+                if old and old.strip().lower() != scent.strip().lower():
+                    report['scent_conflict'].append((tab, r, sku, scent, 'csv had: ' + old))
+            elif sku in scent_map and scent_map[sku][0]:
                 scent, guess = scent_map[sku]
             else:
                 scent, guess = scents_mod.parse_description(desc), True
@@ -217,6 +229,8 @@ def report_csv(report):
         w.writerow(['FALLBACK PHOTO (verify)', t, r, s, '', n])
     for t, r, s, sc, d in report['scent_review']:
         w.writerow(['SCENT GUESSED (verify)', t, r, s, sc, d])
+    for t, r, s, sc, d in report['scent_conflict']:
+        w.writerow(['FRAGRANCE DIFFERS FROM OLD LIST (Acumatica used)', t, r, s, sc, d])
     for t, r, s, sc, d in report['scent_blank']:
         w.writerow(['SCENT BLANK', t, r, s, '', d])
     return buf.getvalue()

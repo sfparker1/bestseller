@@ -30,5 +30,20 @@ services:
         sync: false
       - key: APP_USERS                # optional per-user logins: "alice:pw1,bob:pw2"
         sync: false
+      # Acumatica live Fragrance feed (read-only user + Connected App). Set values in the dashboard.
+      - key: ACU_BASE_URL
+        sync: false
+      - key: ACU_TENANT
+        sync: false
+      - key: ACU_CLIENT_ID
+        sync: false
+      - key: ACU_CLIENT_SECRET
+        sync: false
+      - key: ACU_USERNAME
+        sync: false
+      - key: ACU_PASSWORD
+        sync: false
+      - key: ACU_FRAGRANCE_ATTR
+        value: FRAGRANCE
       - key: SECRET_KEY
         generateValue: true

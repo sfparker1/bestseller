@@ -31,6 +31,8 @@ if not os.path.exists(os.environ['SCENTS_CSV']) and os.path.exists(_REPO_CSV):
     shutil.copyfile(_REPO_CSV, os.environ['SCENTS_CSV'])
 
 dbx = DropboxClient()
+from acumatica_client import AcumaticaScents
+acu = AcumaticaScents(DATA_DIR)
 JOBS = {}
 
 
@@ -91,7 +93,8 @@ def _run_job(jid, src, out, name):
         if total and (done == 0 or done % 25 == 0 or done == total):
             print('job %s: %s' % (jid, msg), flush=True)
     try:
-        rep = engine.process(src, out, dbx, CACHE_DIR, progress=prog, save_new_scents=True)
+        rep = engine.process(src, out, dbx, CACHE_DIR, progress=prog, save_new_scents=True,
+                             scent_feed=acu if acu.configured() else None)
         rcsv = os.path.join(JOBS_DIR, jid + '_report.csv')
         with open(rcsv, 'w', newline='', encoding='utf-8-sig') as f:
             f.write(engine.report_csv(rep))
