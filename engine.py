@@ -58,8 +58,10 @@ def find_sheets(wb):
                 v = ws.cell(r, c).value
                 if isinstance(v, str):
                     k = v.strip().upper()
-                    if k in ('PHOTO', 'SCENT', 'DESCRIPTION'):
+                    if k in ('PHOTO', 'SCENT'):
                         cols[k] = c
+                    elif k in ('DESCRIPTION', 'STYLE_DESCRIPTION', 'STYLE DESCRIPTION', 'ITEM DESCRIPTION', 'PRODUCT DESCRIPTION'):
+                        cols['DESCRIPTION'] = c
                     elif k in ('VIN', 'SKU', 'ITEM', 'ITEM #'):
                         cols['VIN'] = c
             if 'PHOTO' in cols and 'VIN' in cols and 'SCENT' in cols:
